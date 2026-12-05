@@ -52,6 +52,20 @@ macro_rules! impl_mirrored {
 /// let some_ints: TinyVec<[i32; 4]> = tiny_vec!(1, 2, 3);
 /// let many_ints: TinyVec<[i32; 4]> = tiny_vec!(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
 /// ```
+///
+/// A single bare identifier may be interpreted as a backing array type rather
+/// than as a one-element list. To use a variable as the only element, wrap it
+/// in braces or specify the backing array type with `=>`.
+///
+/// ```rust
+/// use tinyvec::{tiny_vec, TinyVec};
+///
+/// let value = 7u8;
+/// let inferred: TinyVec<[u8; 4]> = tiny_vec![{value}];
+/// let explicit = tiny_vec!([u8; 4] => value);
+/// assert_eq!(inferred.as_slice(), &[7]);
+/// assert_eq!(explicit.as_slice(), &[7]);
+/// ```
 #[macro_export]
 #[cfg_attr(docsrs, doc(cfg(feature = "alloc")))]
 macro_rules! tiny_vec {
