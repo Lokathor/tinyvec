@@ -886,6 +886,7 @@ impl<'s> core::fmt::Write for SliceVec<'s, u8> {
       let remainder = &mut self.data[my_len..];
       let target = &mut remainder[..str_len];
       target.copy_from_slice(s.as_bytes());
+      self.len += str_len;
       Ok(())
     } else {
       Err(core::fmt::Error)
@@ -1146,5 +1147,30 @@ mod test {
     let sv2 = sv.split_off(2);
     assert_eq!(&sv[..], [1, 2]);
     assert_eq!(&sv2[..], [] as [i32; 0]);
+  }
+
+  #[cfg(feature = "experimental_write_impl")]
+  #[test]
+  fn fmt_write_updates_len() {
+    use core::fmt::Write;
+
+    let mut buf = [0u8; 11];
+    let mut sv = SliceVec::from_slice_len(&mut buf, 0);
+
+    write!(sv, "hello").unwrap();
+    assert_eq!(sv.len(), 5);
+    assert_eq!(sv.as_slice(), b"hello");
+
+    write!(sv, "").unwrap();
+    assert_eq!(sv.len(), 5);
+    assert_eq!(sv.as_slice(), b"hello");
+
+    write!(sv, " world").unwrap();
+    assert_eq!(sv.len(), 11);
+    assert_eq!(sv.as_slice(), b"hello world");
+
+    assert!(write!(sv, "!").is_err());
+    assert_eq!(sv.len(), 11);
+    assert_eq!(sv.as_slice(), b"hello world");
   }
 }
