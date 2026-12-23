@@ -823,7 +823,7 @@ impl<'s, T> IntoIterator for SliceVec<'s, T> {
   type IntoIter = core::slice::IterMut<'s, T>;
   #[inline(always)]
   fn into_iter(self) -> Self::IntoIter {
-    self.data.iter_mut()
+    self.data[..self.len].iter_mut()
   }
 }
 
@@ -1146,5 +1146,22 @@ mod test {
     let sv2 = sv.split_off(2);
     assert_eq!(&sv[..], [1, 2]);
     assert_eq!(&sv2[..], [] as [i32; 0]);
+  }
+
+  #[test]
+  fn into_iter_stops_at_len() {
+    // The spare capacity after `len` must not be visited.
+    let mut arr = [1, 2, 3, 4, 5];
+    let mut sv = SliceVec::from_slice_len(&mut arr, 3);
+    let _ = sv.pop();
+    assert_eq!(sv.len(), 2);
+
+    let mut seen = 0;
+    for x in sv {
+      seen += 1;
+      *x += 10;
+    }
+    assert_eq!(seen, 2);
+    assert_eq!(arr, [11, 12, 0, 4, 5]);
   }
 }
