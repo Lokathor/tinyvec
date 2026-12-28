@@ -274,6 +274,27 @@ fn cautious_capacity<T>(len: usize) -> usize {
 }
 
 #[cfg(feature = "borsh")]
+struct BorshProgressReader<'a> {
+  reader: &'a mut dyn borsh::io::Read,
+  made_progress: bool,
+}
+
+#[cfg(feature = "borsh")]
+impl borsh::io::Read for BorshProgressReader<'_> {
+  fn read(&mut self, buf: &mut [u8]) -> borsh::io::Result<usize> {
+    let read = self.reader.read(buf)?;
+    self.made_progress |= read != 0;
+    Ok(read)
+  }
+}
+
+/// Each element must consume input. Nonempty collections of zero-byte elements
+/// (including `()` and `Box<()>`) return `InvalidData`, even though serialization
+/// can encode them. Empty collections remain supported.
+///
+/// Element reads use a progress adapter and dynamic dispatch. Errors may leave
+/// input partially consumed; nested collections add nested adapter calls.
+#[cfg(feature = "borsh")]
 #[cfg_attr(docs_rs, doc(cfg(feature = "borsh")))]
 impl<A: Array> borsh::BorshDeserialize for TinyVec<A>
 where
@@ -287,11 +308,21 @@ where
       Self::with_capacity(cautious_capacity::<A::Item>(len));
 
     for _ in 0..len {
-      new_tinyvec.push(
+      let mut progress = BorshProgressReader { reader, made_progress: false };
+      // Keep recursive schemas at one reader type instead of nesting adapters
+      // in the generic type passed to deserialize_reader.
+      let mut item_reader: &mut dyn borsh::io::Read = &mut progress;
+      let item =
         <<A as Array>::Item as borsh::BorshDeserialize>::deserialize_reader(
-          reader,
-        )?,
-      )
+          &mut item_reader,
+        )?;
+      if !progress.made_progress {
+        return Err(borsh::io::Error::new(
+          borsh::io::ErrorKind::InvalidData,
+          "TinyVec elements must consume input",
+        ));
+      }
+      new_tinyvec.push(item);
     }
 
     Ok(new_tinyvec)
