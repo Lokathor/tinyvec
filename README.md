@@ -1,5 +1,5 @@
 [![License:Zlib](https://img.shields.io/badge/License-Zlib-brightgreen.svg)](https://opensource.org/licenses/Zlib)
-![Minimum Rust Version](https://img.shields.io/badge/Min%20Rust-1.47-green.svg)
+[![Rust version checked by CI](https://img.shields.io/badge/CI%20Rust-1.60-green.svg)](.github/workflows/rust.yml)
 [![crates.io](https://img.shields.io/crates/v/tinyvec.svg)](https://crates.io/crates/tinyvec)
 [![docs.rs](https://docs.rs/tinyvec/badge.svg)](https://docs.rs/tinyvec/)
 
@@ -19,6 +19,13 @@ The provided types are as follows:
 To attain this "100% safe code" status there is one compromise: the element type of the vecs must implement `Default`.
 
 For more API details, please see [the docs.rs documentation](https://docs.rs/tinyvec/)
+
+## Rust version
+
+The minimum Rust version increased to 1.55 in tinyvec 1.10. The
+[CI workflow](.github/workflows/rust.yml) currently checks Rust 1.60 with
+`alloc`, `std`, and `grab_spare_slice`. Optional features and their dependencies
+can require newer Rust versions.
 
 ## `tinyvec` Alternatives?
 
