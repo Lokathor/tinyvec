@@ -43,8 +43,10 @@ impl<'a, T: 'a + Default> ArrayVecDrain<'a, T> {
     );
 
     let len = end - start;
-    let to_rotate = &mut arr[start..];
-    to_rotate.rotate_left(len);
+    if end < arr.len() {
+      let to_rotate = &mut arr[start..];
+      to_rotate.rotate_left(len);
+    }
 
     let oldlen = arr.len();
     let newlen = oldlen - len;
